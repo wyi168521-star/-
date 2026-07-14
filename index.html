@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="闪记账单">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>闪记账单</title>
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E9%97%AA%E8%AE%B0%E8%B4%A6%E5%8D%95%22%2C%22short_name%22%3A%22%E9%97%AA%E8%AE%B0%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f5f5f7%22%2C%22theme_color%22%3A%22%23f5f5f7%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Crect%20width%3D'100'%20height%3D'100'%20rx%3D'20'%20fill%3D'%23FF9500'%2F%3E%3Ctext%20x%3D'50'%20y%3D'65'%20font-size%3D'50'%20text-anchor%3D'middle'%20fill%3D'white'%20font-family%3D'Arial'%3E%E2%9A%A1%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22100x100%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 0 0 20px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(20px);
+      padding: 12px 16px;
+      border-radius: 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+      position: sticky;
+      top: 16px;
+      z-index: 10;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .tab-switch {
+      display: flex;
+      background: #e5e5ea;
+      border-radius: 20px;
+      padding: 2px;
+    }
+    .tab-switch button {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #636366;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .tab-switch button.active {
+      background: white;
+      color: #1d1d1f;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .stats-card {
+      background: white;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    }
+    .today-amount { font-size: 40px; font-weight: 700; color: #FF3B30; }
+    .today-label { font-size: 14px; color: #8e8e93; margin-bottom: 4px; }
+    .month-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+    .month-amount { font-size: 18px; font-weight: 600; }
+    .budget-bar {
+      height: 6px;
+      background: #e5e5ea;
+      border-radius: 3px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .budget-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #FF9500, #FF3B30);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.4s;
+    }
+
+    .input-area {
+      background: white;
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    }
+    .amount-input-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .amount-input {
+      flex: 1;
+      font-size: 28px;
+      font-weight: 700;
+      border: none;
+      outline: none;
+      background: #f5f5f7;
+      border-radius: 16px;
+      padding: 12px 16px;
+      color: #1d1d1f;
+      caret-color: #FF9500;
+    }
+    .amount-input::placeholder { color: #c7c7cc; font-size: 20px; }
+    .ocr-btn {
+      width: 48px; height: 48px;
+      background: #f5f5f7;
+      border: none;
+      border-radius: 16px;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .category-row {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+    .chip {
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: 1px solid #e5e5ea;
+      background: white;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: #636366;
+    }
+    .chip.selected {
+      background: #FF9500;
+      color: white;
+      border-color: #FF9500;
+      font-weight: 600;
+    }
+    .channel-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .channel-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 16px;
+      border: 2px solid #e5e5ea;
+      background: white;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .channel-btn.wechat.selected { border-color: #07C160; background: #eafaf1; color: #07C160; }
+    .channel-btn.alipay.selected { border-color: #1677FF; background: #e6f4ff; color: #1677FF; }
+    .save-btn {
+      width: 100%;
+      margin-top: 14px;
+      background: #FF9500;
+      border: none;
+      border-radius: 16px;
+      padding: 14px;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255,149,0,0.3);
+    }
+
+    .recent-list {
+      background: white;
+      border-radius: 24px;
+      padding: 8px 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    }
+    .recent-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #f2f2f7;
+      font-size: 16px;
+    }
+    .recent-item:last-child { border-bottom: none; }
+    .expense-amount { font-weight: 700; color: #FF3B30; }
+
+    .bills-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bill-card {
+      background: white;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bill-overdue { border-left: 5px solid #FF3B30; }
+    .bill-info h3 { font-size: 18px; margin-bottom: 4px; }
+    .bill-date { font-size: 13px; color: #8e8e93; }
+    .bill-amount { font-size: 20px; font-weight: 700; color: #FF9500; }
+
+    .summary-modal {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.4);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .summary-content {
+      background: white;
+      border-radius: 24px 24px 0 0;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+    }
+    .hidden { display: none !important; }
+
+    button { -webkit-appearance: none; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- 头部及切换 -->
+  <div class="header">
+    <h1>⚡闪记账单</h1>
+    <div class="tab-switch">
+      <button id="tabExpense" class="active">消费记录</button>
+      <button id="tabBills">固定账单</button>
+    </div>
+  </div>
+
+  <!-- 消费记录视图 -->
+  <div id="expenseView">
+    <div class="stats-card">
+      <div class="today-label">今日支出</div>
+      <div class="today-amount" id="todayAmount">¥0</div>
+      <div class="month-row">
+        <span class="month-amount">本月 <span id="monthAmount">¥0</span></span>
+        <span style="font-size:13px; color:#8e8e93;" id="budgetText">未设预算</span>
+      </div>
+      <div class="budget-bar"><div class="budget-fill" id="budgetFill"></div></div>
+    </div>
+
+    <div class="input-area">
+      <div class="amount-input-row">
+        <input type="number" class="amount-input" id="amountInput" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+        <button class="ocr-btn" id="ocrTrigger" title="截图识别">📷</button>
+        <input type="file" id="ocrFileInput" accept="image/*">
+      </div>
+      <div class="category-row" id="categoryRow">
+        <span class="chip" data-cat="餐饮">🍔 餐饮</span>
+        <span class="chip" data-cat="购物">🛒 购物</span>
+        <span class="chip" data-cat="交通">🚗 交通</span>
+        <span class="chip" data-cat="娱乐">🎬 娱乐</span>
+        <span class="chip" data-cat="居住">🏠 居住</span>
+        <span class="chip" data-cat="其他">📦 其他</span>
+      </div>
+      <div class="channel-row">
+        <button class="channel-btn wechat selected" id="channelWechat">💚 微信</button>
+        <button class="channel-btn alipay" id="channelAlipay">💙 支付宝</button>
+      </div>
+      <button class="save-btn" id="saveExpense">记录支出</button>
+    </div>
+
+    <div class="recent-list" id="recentList">
+      <div style="font-weight:600; margin:8px 0 4px; color:#8e8e93;">最近记录</div>
+      <div id="recentItems"></div>
+    </div>
+  </div>
+
+  <!-- 固定账单视图 -->
+  <div id="billsView" class="hidden">
+    <div style="display:flex; justify-content: space-between; align-items: center;">
+      <h2>📅 待缴费账单</h2>
+      <button id="addBillBtn" style="background:#FF9500; border:none; color:white; padding:8px 16px; border-radius:16px;">+ 添加</button>
+    </div>
+    <div class="bills-list" id="billsList"></div>
+    <!-- 添加/编辑账单弹窗 -->
+    <div id="billFormModal" class="summary-modal hidden">
+      <div class="summary-content">
+        <h3 id="billFormTitle">添加固定账单</h3>
+        <input type="text" id="billName" placeholder="账单名称" style="width:100%; padding:12px; border-radius:12px; border:1px solid #e5e5ea; margin:8px 0;">
+        <input type="number" id="billAmount" placeholder="金额" style="width:100%; padding:12px; border-radius:12px; border:1px solid #e5e5ea; margin:8px 0;">
+        <input type="date" id="billDueDate" style="width:100%; padding:12px; border-radius:12px; border:1px solid #e5e5ea; margin:8px 0;">
+        <button id="saveBillBtn" style="width:100%; background:#FF9500; border:none; color:white; padding:14px; border-radius:16px; margin-top:12px;">保存</button>
+        <button id="cancelBillBtn" style="width:100%; background:#e5e5ea; border:none; padding:14px; border-radius:16px; margin-top:8px;">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 定期总结弹窗 -->
+<div id="summaryModal" class="summary-modal hidden">
+  <div class="summary-content">
+    <h3 id="summaryTitle">📊 每周总结</h3>
+    <p id="summaryText"></p>
+    <button id="closeSummary" style="width:100%; background:#FF9500; border:none; color:white; padding:14px; border-radius:16px; margin-top:16px;">知道了</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+  (function() {
+    // ---------- 数据管理 ----------
+    const STORAGE_KEY = 'flash_bills_data';
+    let data = {
+      expenses: [],       // { id, amount, category, channel, merchant, date }
+      fixedBills: [],     // { id, name, amount, dueDate, paid }
+      budget: null,       // 月度总预算
+      lastSummaryDate: null
+    };
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { data = JSON.parse(saved); } catch(e) { resetData(); }
+      } else {
+        resetData();
+      }
+      if (!data.expenses) data.expenses = [];
+      if (!data.fixedBills) data.fixedBills = [];
+    }
+    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+    function resetData() { data = { expenses: [], fixedBills: [], budget: null, lastSummaryDate: null }; saveData(); }
+
+    // ---------- 工具函数 ----------
+    function todayStr() { return new Date().toISOString().slice(0,10); }
+    function getMonthKey() { return new Date().toISOString().slice(0,7); }
+    function formatMoney(num) { return '¥' + Number(num).toFixed(2); }
+
+    // 计算今日/本月支出
+    function calcStats() {
+      const today = todayStr();
+      const month = getMonthKey();
+      let todayTotal = 0, monthTotal = 0;
+      data.expenses.forEach(e => {
+        if (e.date.startsWith(today)) todayTotal += e.amount;
+        if (e.date.startsWith(month)) monthTotal += e.amount;
+      });
+      return { todayTotal, monthTotal };
+    }
+
+    // 渲染所有UI
+    function renderAll() {
+      renderExpenseView();
+      renderBillsView();
+      checkBudgetAlert();
+    }
+
+    // 消费视图
+    function renderExpenseView() {
+      const { todayTotal, monthTotal } = calcStats();
+      document.getElementById('todayAmount').textContent = formatMoney(todayTotal);
+      document.getElementById('monthAmount').textContent = formatMoney(monthTotal);
+
+      const budget = data.budget || 0;
+      const budgetFill = document.getElementById('budgetFill');
+      const budgetText = document.getElementById('budgetText');
+      if (budget > 0) {
+        const percent = Math.min((monthTotal / budget) * 100, 100);
+        budgetFill.style.width = percent + '%';
+        budgetText.textContent = `预算 ${formatMoney(budget)} (${percent.toFixed(0)}%)`;
+      } else {
+        budgetFill.style.width = '0%';
+        budgetText.textContent = '未设预算';
+      }
+
+      // 最近3条
+      const recent = [...data.expenses].sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0,3);
+      const container = document.getElementById('recentItems');
+      if (recent.length === 0) {
+        container.innerHTML = '<div style="color:#8e8e93; padding:12px 0;">暂无记录</div>';
+      } else {
+        container.innerHTML = recent.map(e => `
+          <div class="recent-item">
+            <span>${getCatEmoji(e.category)} ${e.channel==='alipay'?'💙':'💚'} ${e.merchant || e.category}</span>
+            <span class="expense-amount">-${formatMoney(e.amount)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function getCatEmoji(cat) {
+      const map = { '餐饮':'🍔','购物':'🛒','交通':'🚗','娱乐':'🎬','居住':'🏠','其他':'📦' };
+      return map[cat] || '📦';
+    }
+
+    // 固定账单视图
+    function renderBillsView() {
+      const list = document.getElementById('billsList');
+      const bills = [...data.fixedBills].sort((a,b) => a.dueDate.localeCompare(b.dueDate));
+      if (bills.length === 0) {
+        list.innerHTML = '<div style="color:#8e8e93; padding:16px; text-align:center;">暂无固定账单，点击添加</div>';
+        return;
+      }
+      list.innerHTML = bills.map(b => {
+        const dueDate = new Date(b.dueDate);
+        const today = new Date(todayStr());
+        const overdue = dueDate < today && !b.paid;
+        return `
+          <div class="bill-card ${overdue ? 'bill-overdue' : ''}">
+            <div class="bill-info">
+              <h3>${b.name} ${overdue ? '⚠️逾期' : ''}</h3>
+              <div class="bill-date">到期: ${b.dueDate}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="bill-amount">${formatMoney(b.amount)}</div>
+              <button onclick="toggleBillPaid('${b.id}')" style="background:transparent; border:none; color:#FF9500; margin-top:4px;">${b.paid ? '✅已缴' : '标记缴费'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleBillPaid = function(id) {
+      const bill = data.fixedBills.find(b => b.id === id);
+      if (bill) { bill.paid = !bill.paid; saveData(); renderBillsView(); }
+    };
+
+    // 预算提醒
+    function checkBudgetAlert() {
+      if (!data.budget) return;
+      const { monthTotal } = calcStats();
+      if (monthTotal > data.budget * 0.8 && Notification.permission === 'granted') {
+        new Notification('预算提醒', { body: `本月已支出 ${formatMoney(monthTotal)}，超过预算80%` });
+      }
+    }
+
+    // 定期总结
+    function checkSummary() {
+      const today = new Date();
+      const dayOfWeek = today.getDay(); // 0周日
+      const date = today.getDate();
+      const last = data.lastSummaryDate || '';
+      const todayStrVal = todayStr();
+      if (last === todayStrVal) return;
+      let show = false, title = '';
+      if (dayOfWeek === 1 && date <= 7) { // 周一且在每月第一周
+        show = true; title = '📊 每周 & 月度总结';
+      } else if (dayOfWeek === 1) {
+        show = true; title = '📊 每周总结';
+      } else if (date === 1) {
+        show = true; title = '📊 月度总结';
+      }
+      if (show) {
+        const { monthTotal, todayTotal } = calcStats();
+        const monthExpenses = data.expenses.filter(e => e.date.startsWith(getMonthKey()));
+        const catTotals = {};
+        monthExpenses.forEach(e => { catTotals[e.category] = (catTotals[e.category]||0) + e.amount; });
+        const sortedCats = Object.entries(catTotals).sort((a,b) => b[1]-a[1]);
+        let text = `本月总支出 ${formatMoney(monthTotal)}。`;
+        if (sortedCats.length) text += ` 主要花在：${sortedCats.slice(0,2).map(c => getCatEmoji(c[0])+c[0]+formatMoney(c[1])).join('，')}。`;
+        document.getElementById('summaryTitle').textContent = title;
+        document.getElementById('summaryText').textContent = text;
+        document.getElementById('summaryModal').classList.remove('hidden');
+        data.lastSummaryDate = todayStrVal;
+        saveData();
+      }
+    }
+
+    // OCR 识别
+    async function performOCR(file) {
+      const { createWorker } = Tesseract;
+      const worker = await createWorker('chi_sim', 1, { logger: m => console.log(m) });
+      const { data: { text } } = await worker.recognize(file);
+      await worker.terminate();
+      // 简单提取金额和商户
+      const amountMatch = text.match(/¥?\s*(\d+\.?\d{0,2})/);
+      let amount = amountMatch ? parseFloat(amountMatch[1]) : 0;
+      const merchantMatch = text.match(/(?:商户|收款方|商品)[：:]\s*(\S+)/);
+      let merchant = merchantMatch ? merchantMatch[1] : '';
+      if (!merchant) {
+        const lines = text.split('\n').filter(l => l.trim().length>2 && !l.includes('¥'));
+        if (lines.length) merchant = lines[0].trim().slice(0, 10);
+      }
+      document.getElementById('amountInput').value = amount || '';
+      alert(`识别结果：金额 ${amount}，商户 ${merchant}。请确认并选择分类。`);
+      // 可填充商户到某个隐藏字段，这里简单处理
+    }
+
+    // ---------- 事件绑定与初始化 ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      renderAll();
+      checkSummary();
+      requestNotificationPermission();
+
+      // Tab切换
+      document.getElementById('tabExpense').addEventListener('click', () => {
+        document.getElementById('tabExpense').classList.add('active');
+        document.getElementById('tabBills').classList.remove('active');
+        document.getElementById('expenseView').classList.remove('hidden');
+        document.getElementById('billsView').classList.add('hidden');
+      });
+      document.getElementById('tabBills').addEventListener('click', () => {
+        document.getElementById('tabBills').classList.add('active');
+        document.getElementById('tabExpense').classList.remove('active');
+        document.getElementById('billsView').classList.remove('hidden');
+        document.getElementById('expenseView').classList.add('hidden');
+        renderBillsView();
+      });
+
+      // 分类选择
+      let selectedCategory = '餐饮';
+      document.querySelectorAll('#categoryRow .chip').forEach(chip => {
+        chip.addEventListener('click', function() {
+          document.querySelectorAll('#categoryRow .chip').forEach(c => c.classList.remove('selected'));
+          this.classList.add('selected');
+          selectedCategory = this.dataset.cat;
+        });
+      });
+      document.querySelector('#categoryRow .chip[data-cat="餐饮"]').classList.add('selected');
+
+      // 支付渠道
+      let selectedChannel = 'wechat';
+      document.getElementById('channelWechat').addEventListener('click', function() {
+        this.classList.add('selected');
+        document.getElementById('channelAlipay').classList.remove('selected');
+        selectedChannel = 'wechat';
+      });
+      document.getElementById('channelAlipay').addEventListener('click', function() {
+        this.classList.add('selected');
+        document.getElementById('channelWechat').classList.remove('selected');
+        selectedChannel = 'alipay';
+      });
+
+      // 保存支出
+      document.getElementById('saveExpense').addEventListener('click', () => {
+        const amount = parseFloat(document.getElementById('amountInput').value);
+        if (isNaN(amount) || amount <= 0) { alert('请输入有效金额'); return; }
+        data.expenses.push({
+          id: Date.now().toString(),
+          amount,
+          category: selectedCategory,
+          channel: selectedChannel,
+          merchant: '',
+          date: new Date().toISOString()
+        });
+        saveData();
+        document.getElementById('amountInput').value = '';
+        renderAll();
+        // 记录后检查预算
+        checkBudgetAlert();
+      });
+
+      // OCR
+      document.getElementById('ocrTrigger').addEventListener('click', () => {
+        document.getElementById('ocrFileInput').click();
+      });
+      document.getElementById('ocrFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) performOCR(file);
+      });
+
+      // 固定账单添加/编辑
+      document.getElementById('addBillBtn').addEventListener('click', () => {
+        document.getElementById('billFormModal').classList.remove('hidden');
+        document.getElementById('billName').value = '';
+        document.getElementById('billAmount').value = '';
+        document.getElementById('billDueDate').value = '';
+      });
+      document.getElementById('saveBillBtn').addEventListener('click', () => {
+        const name = document.getElementById('billName').value.trim();
+        const amount = parseFloat(document.getElementById('billAmount').value);
+        const dueDate = document.getElementById('billDueDate').value;
+        if (!name || isNaN(amount) || !dueDate) { alert('请完整填写'); return; }
+        data.fixedBills.push({
+          id: Date.now().toString(),
+          name,
+          amount,
+          dueDate,
+          paid: false
+        });
+        saveData();
+        document.getElementById('billFormModal').classList.add('hidden');
+        renderBillsView();
+      });
+      document.getElementById('cancelBillBtn').addEventListener('click', () => {
+        document.getElementById('billFormModal').classList.add('hidden');
+      });
+
+      // 总结弹窗关闭
+      document.getElementById('closeSummary').addEventListener('click', () => {
+        document.getElementById('summaryModal').classList.add('hidden');
+      });
+
+      // 设置预算（简单prompt）
+      const budgetTextEl = document.getElementById('budgetText');
+      budgetTextEl.addEventListener('click', () => {
+        const newBudget = prompt('设置月度总预算（数字），留空则取消预算', data.budget || '');
+        if (newBudget !== null) {
+          const val = parseFloat(newBudget);
+          data.budget = isNaN(val) || val <= 0 ? null : val;
+          saveData();
+          renderAll();
+        }
+      });
+      budgetTextEl.style.cursor = 'pointer';
+    });
+
+    function requestNotificationPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    // Service Worker 注册（用于PWA和通知）
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register("data:application/javascript," + encodeURIComponent(`
+          self.addEventListener('install', e => self.skipWaiting());
+          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+          self.addEventListener('push', e => {
+            const data = e.data.json();
+            self.registration.showNotification(data.title, { body: data.body });
+          });
+        `)).catch(err => console.log('SW registration failed', err));
+      });
+    }
+
+    // 定时检查逾期账单并通知（前台模拟）
+    setInterval(() => {
+      const today = new Date(todayStr());
+      data.fixedBills.forEach(b => {
+        if (!b.paid && new Date(b.dueDate) < today) {
+          if (Notification.permission === 'granted') {
+            new Notification('账单逾期提醒', { body: `${b.name} 已逾期，金额 ${formatMoney(b.amount)}` });
+          }
+        }
+      });
+    }, 60000); // 每分钟检查，实际产品可用后台同步优化
+  })();
+</script>
+</body>
+</html>
